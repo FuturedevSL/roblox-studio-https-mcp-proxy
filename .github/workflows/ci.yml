@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
 permissions:
   contents: read
@@ -9,12 +9,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  test-windows:
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -68,3 +64,20 @@ jobs:
             if (-not $bridge.HasExited) { taskkill.exe /F /T /PID $bridge.Id | Out-Null }
             Get-Content C:\roblox-mcp\logs\bridge.log
           }
+
+  # The only required check: it fails when any job above did not succeed.
+  ci:
+    needs: [test-windows, windows-install]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require the Windows jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bash .github/scripts/ci.sh install
+      - run: bash .github/scripts/ci.sh full
