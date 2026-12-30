@@ -1,6 +1,6 @@
 {
   "name": "roblox-studio-https-mcp-proxy",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Reach Roblox Studio's local stdio MCP server over authenticated HTTPS",
   "license": "MIT",
